@@ -1,0 +1,17 @@
+{
+  "name": "Inburgering oefenen",
+  "short_name": "Inburgering",
+  "description": "Oefen KNS en spreken voor het inburgeringsexamen.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff7f0",
+  "theme_color": "#ff6a13",
+  "lang": "nl",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
