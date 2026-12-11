@@ -81,6 +81,11 @@ h1{font-size:clamp(30px,7vw,44px);line-height:1.05;margin:8px 0 6px;text-wrap:ba
 .warn{color:var(--no);font-size:14px;margin-top:10px}
 .ex-a{background:var(--okbg);color:var(--ok);border-radius:12px;padding:10px 14px;margin-top:10px}
 @media (prefers-reduced-motion:reduce){.play.on{animation:none}}
+.btn.rec{background:var(--no);animation:pulse 1s infinite}
+.heard{margin:8px 0 0;font-size:15px;color:var(--mute)}.heard b,.heard i{color:var(--ink)}
+.chk{margin-top:10px;border-radius:12px;padding:12px 14px;background:var(--bl2)}.chk.ok{background:var(--okbg)}.chk.ok>b{color:var(--ok)}.chk.mid>b{color:var(--or)}.chk.no{background:var(--nobg)}.chk.no>b{color:var(--no)}
+.chk>span{font-size:14px;color:var(--mute);margin-left:6px}.w-ok{color:var(--ok);font-weight:600}.w-no{color:var(--no);font-weight:600;text-decoration:underline}
+.crit{margin:8px 0 0;padding:0;list-style:none;font-size:15px}.crit li::before{content:'✓ ';color:var(--ok);font-weight:800}.crit li.n::before{content:'✗ ';color:var(--no)}
 .src{font-size:13px;color:var(--mute);margin-top:28px}
 @media (prefers-reduced-motion:reduce){.bar i{transition:none}}
 </style>
@@ -196,7 +201,7 @@ const synth=window.speechSynthesis;let nlVoice=null,slow=store.get('slow',false)
 function pickVoice(){try{const v=synth.getVoices();nlVoice=v.find(x=>/^nl[-_]NL/i.test(x.lang))||v.find(x=>/^nl/i.test(x.lang))||null}catch(e){}}
 if(synth){pickVoice();synth.onvoiceschanged=pickVoice}
 let AUD=null;
-function stopTalk(){try{synth&&synth.cancel()}catch(e){}try{if(AUD){AUD.pause();AUD=null}}catch(e){}const b=document.getElementById('play');if(b)b.classList.remove('on')}
+function stopTalk(){try{if(typeof LIS!=='undefined'&&LIS)LIS.abort()}catch(e){}try{synth&&synth.cancel()}catch(e){}try{if(AUD){AUD.pause();AUD=null}}catch(e){}const b=document.getElementById('play');if(b)b.classList.remove('on')}
 let REPO={};fetch('audio/list.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(l=>{for(const f of l)REPO[f.replace(/\.\w+$/,'')]='audio/'+f}).catch(()=>{});
 async function say(key,text){
   stopTalk();const b=document.getElementById('play');
@@ -214,6 +219,43 @@ function talk(text){
   try{synth.speak(u)}catch(e){return false}return true;
 }
 const ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>';
+const SRec=window.SpeechRecognition||window.webkitSpeechRecognition;let LIS=null;
+const NUMS={0:'nul',1:'een',2:'twee',3:'drie',4:'vier',5:'vijf',6:'zes',7:'zeven',8:'acht',9:'negen',10:'tien',11:'elf',12:'twaalf',13:'dertien',14:'veertien',15:'vijftien',16:'zestien',17:'zeventien',18:'achttien',19:'negentien',20:'twintig'};
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/'s\b/g,'s').replace(/[^a-z0-9 ]+/g,' ').split(/\s+/).filter(Boolean).map(w=>NUMS[w]||w);
+function lev(a,b){const m=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=m[0];m[0]=i;for(let j=1;j<=b.length;j++){const t=m[j];m[j]=Math.min(m[j]+1,m[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return m[b.length]}
+const near=(w,h)=>h.some(x=>x===w||(w.length>=4&&lev(w,x)<=1));
+const STOP=new Set('u ik je jij uw mijn de het een en in op met van wat hoe waar wie wanneer waarom welk welke is bent zijn heeft hebt heb gaat ga wilt wil doet doe vindt vind voor naar te er nu dan of als dat die dit bij aan om tot'.split(' '));
+function listen(btn,out,onText){
+  if(!SRec){out.innerHTML='<p class="warn">Spraakherkenning werkt niet in deze browser. Gebruik Chrome op Android of Safari op iPhone.</p>';return}
+  if(LIS){try{LIS.stop()}catch(e){}return}
+  stopTalk();const r=new SRec();r.lang='nl-NL';r.interimResults=true;r.maxAlternatives=3;r.continuous=false;LIS=r;
+  const label=btn.textContent;btn.textContent='Luisteren… tik om te stoppen';btn.classList.add('rec');out.innerHTML='<p class="heard">Spreek nu…</p>';
+  let alts=[],fin=false;
+  r.onresult=e=>{const res=e.results[e.results.length-1];alts=[...res].map(a=>a.transcript);out.innerHTML=`<p class="heard">De telefoon hoort: <b>${esc(alts[0])}</b></p>`;if(res.isFinal)fin=true};
+  r.onerror=e=>{out.innerHTML=`<p class="warn">${e.error==='not-allowed'||e.error==='service-not-allowed'?'De microfoon mag niet gebruikt worden. Geef de app toestemming voor de microfoon en probeer opnieuw.':e.error==='no-speech'?'Ik hoorde niets. Tik op de knop en spreek duidelijk.':'Dat lukte niet ('+esc(e.error)+'). Probeer het nog eens.'}</p>`};
+  r.onend=()=>{LIS=null;btn.textContent=label;btn.classList.remove('rec');if(alts.length)onText(alts)};
+  try{r.start()}catch(e){LIS=null;btn.textContent=label;btn.classList.remove('rec')}
+}
+function checkRepeat(target,alts,out){
+  const tw=norm(target);let best=null;
+  for(const a of alts){const h=norm(a),hit=tw.map(w=>near(w,h)),sc=hit.filter(Boolean).length/tw.length;if(!best||sc>best.sc)best={a,hit,sc}}
+  const pct=Math.round(best.sc*100),cls=pct>=85?'ok':pct>=60?'mid':'no';
+  const words=target.split(/\s+/);let k=0;
+  const marked=words.map(w=>{const n=norm(w);if(!n.length)return esc(w);const ok=n.every(()=>best.hit[k++]);return `<span class="${ok?'w-ok':'w-no'}">${esc(w)}</span>`}).join(' ');
+  out.innerHTML=`<div class="chk ${cls}"><b>${pct>=85?'Goed gezegd!':pct>=60?'Bijna goed!':'Nog een keer proberen'}</b> <span>${pct}% van de woorden herkend</span>
+  <p class="heard">De telefoon hoorde: <i>${esc(best.a)}</i></p><p style="margin:6px 0 0">${marked}</p>${pct<85?'<p style="font-size:14px;margin:6px 0 0">De rode woorden heeft de telefoon niet goed gehoord.</p>':''}</div>`;
+  return pct>=85;
+}
+function checkOwn(q,alts,out){
+  const h=norm(alts[0]);const key=[...new Set([...norm(q.q),...norm(q.v)].filter(w=>!STOP.has(w)&&w.length>=3))];
+  const need=Math.min(4,norm(q.v).length),full=h.length>=need,topic=key.some(w=>h.some(x=>x.slice(0,4)===w.slice(0,4)||lev(w,x)<=1)),ik=h.some(w=>['ik','mijn','het','wij','we','er'].includes(w));
+  const good=full&&(topic||ik);
+  out.innerHTML=`<div class="chk ${good?'ok':'mid'}"><b>${good?'Goed, dit is een heel antwoord!':'Probeer een hele zin te zeggen'}</b>
+  <p class="heard">De telefoon hoorde: <i>${esc(alts[0])}</i></p>
+  <ul class="crit"><li class="${full?'y':'n'}">Hele zin (${need} woorden of meer)</li><li class="${topic?'y':'n'}">Woorden die bij de vraag passen</li></ul>
+  <p style="font-size:14px;margin:6px 0 0">Klopt wat de telefoon hoorde met wat je bedoelde? Dan was je uitspraak duidelijk.</p></div>`;
+  return good;
+}
 function spMenu(){
   S=null;homeBtn.hidden=false;stopTalk();
   const pos=store.get('sppos',0),hist=store.get('sphist',[]);
@@ -240,6 +282,9 @@ function spShow(){
   <div class="opts"><button class="tgl" id="again">Opnieuw luisteren</button><button class="tgl" id="slow" aria-pressed="${slow}">Langzaam</button></div>
   ${synth?'':'<p class="warn">Voorlezen werkt niet in deze browser. Lees de vraag zelf.</p>'}<p class="warn" id="nov" hidden>Er is geen Nederlandse stem op dit apparaat gevonden, dus de uitspraak kan anders klinken.</p></div>
   <div id="qbox">${ex?`<button class="tgl" id="showq">Toon de vraag (show text)</button>`:''}</div>
+  <div class="spk mic" style="text-align:left"><p style="margin:0 0 10px;font-weight:600">Spreek in en laat de telefoon luisteren</p>
+    <div class="opts" style="justify-content:flex-start;margin:0"><button class="btn" style="flex:1 1 auto" id="own">Zeg je antwoord</button><button class="tgl" id="rep">Zeg het voorbeeld na</button></div>
+    <div id="repT"></div><div id="micOut" aria-live="polite"></div></div>
   <div class="ans" id="sa"></div>
   <div class="nav">${!ex?`<button class="btn sec" id="prev" ${S.i===0?'disabled':''}>Vorige</button><button class="btn" id="next">${S.i===n-1?'Klaar':'Volgende'}</button>`:''}</div>`;
   const qbox=document.getElementById('qbox');
@@ -253,6 +298,10 @@ function spShow(){
     else{sa.innerHTML=`<p style="margin:0;color:var(--mute);font-size:15px">Antwoord hardop. Ging het goed?</p><button class="a" data-k="ok"><span class="l">✓</span><span>Goed gelukt</span></button><button class="a" data-k="no"><span class="l">✗</span><span>Niet gelukt</span></button>`;
       sa.querySelectorAll('.a').forEach(b=>b.onclick=()=>{S.ans[S.i]=b.dataset.k;if(b.dataset.k==='ok')S.score++;spNext()})}}
   else{document.getElementById('prev').onclick=()=>{S.i--;store.set('sppos',S.i);spShow()};document.getElementById('next').onclick=spNext}
+  const micOut=document.getElementById('micOut');
+  document.getElementById('own').onclick=e=>listen(e.currentTarget,micOut,alts=>{const ok=checkOwn(q,alts,micOut);if(ex)hint(ok)});
+  document.getElementById('rep').onclick=e=>{document.getElementById('repT').innerHTML=`<p style="margin:10px 0 0">Zeg na: <b>${esc(q.v)}</b></p>`;listen(e.currentTarget,micOut,alts=>{const ok=checkRepeat(q.v,alts,micOut);if(ex)hint(ok)})};
+  const hint=ok=>{const b=app.querySelector(`.a[data-k=${ok?'ok':'no'}]`);if(b)b.style.borderColor=ok?'var(--ok)':'var(--no)'};
   const play=async()=>{const r=await say('q'+q.n,q.q);if(r!=='tts')return;pickVoice();const nv=document.getElementById('nov');if(nv&&!nlVoice&&synth.getVoices().length)nv.hidden=false};
   document.getElementById('play').onclick=play;document.getElementById('again').onclick=play;
   const sl=document.getElementById('slow');sl.onclick=()=>{slow=!slow;store.set('slow',slow);sl.setAttribute('aria-pressed',slow);play()};
