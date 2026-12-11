@@ -82,6 +82,10 @@ h1{font-size:clamp(30px,7vw,44px);line-height:1.05;margin:8px 0 6px;text-wrap:ba
 .ex-a{background:var(--okbg);color:var(--ok);border-radius:12px;padding:10px 14px;margin-top:10px}
 @media (prefers-reduced-motion:reduce){.play.on{animation:none}}
 .mi{width:20px;height:20px;vertical-align:-4px;margin-right:8px;flex:none}.btn .mi{width:22px;height:22px}
+.prow{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:12px 14px;margin:2px 0 12px;text-align:left}.prow .play{width:64px;height:64px;flex:none}.prow .play svg{width:32px;height:32px}.prow .opts{margin:0;justify-content:flex-start}.prow .warn{margin:6px 0 0;flex-basis:100%}
+.mic{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0}.mic .opts{display:contents}.mic .btn,.mic .tgl{flex:1 1 150px;min-height:50px;margin:0;font-size:16px}.mic #repT{flex-basis:100%}
+.sa{grid-template-columns:1fr 1fr;margin:10px 0}.sa .a{min-height:54px;padding:8px 10px}.sa .fb{grid-column:1/-1}
+#micOut .chk{margin-top:12px}
 .btn.rec{background:var(--no);animation:pulse 1s infinite}
 .heard{margin:8px 0 0;font-size:15px;color:var(--mute)}.heard b,.heard i{color:var(--ink)}
 .chk{margin-top:10px;border-radius:12px;padding:12px 14px;background:var(--bl2)}.chk.ok{background:var(--okbg)}.chk.ok>b{color:var(--ok)}.chk.mid>b{color:var(--or)}.chk.no{background:var(--nobg)}.chk.no>b{color:var(--no)}
@@ -277,17 +281,18 @@ function spStart(mode){
 }
 function spShow(){
   const q=SP[S.order[S.i]],n=S.order.length,ex=S.mode==='examen',given=S.ans[S.i];
-  app.innerHTML=`<div class="meta"><span>Speaking ${ex?'exam':'practice'} · question ${S.i+1} of ${n}</span>${ex?`<span class="sc">Score: ${S.score} goed</span>`:`<span>Question no. ${q.n}</span>`}</div>
+  app.innerHTML=`<div class="meta"><span>Speaking ${ex?'exam':'practice'} · question ${S.i+1} of ${n}</span>${ex?`<span class="sc">Score: ${S.score} correct</span>`:`<span>Question no. ${q.n}</span>`}</div>
   <div class="bar"><i style="width:${(S.i+(ex&&given?1:0))/n*100}%"></i></div>
-  <div class="spk"><button class="play" id="play" aria-label="Read the question aloud">${ICON}</button>
+  <div class="spk prow"><button class="play" id="play" aria-label="Read the question aloud">${ICON}</button>
   <div class="opts"><button class="tgl" id="again">Listen again</button><button class="tgl" id="slow" aria-pressed="${slow}">Slower</button></div>
   ${synth?'':'<p class="warn">Reading aloud does not work in this browser. Please read the question yourself.</p>'}<p class="warn" id="nov" hidden>No Dutch voice was found on this device, so the pronunciation may sound different.</p></div>
   <div id="qbox">${ex?`<button class="tgl" id="showq">Show the question text</button>`:''}</div>
-  <div class="spk mic" style="text-align:left"><p style="margin:0 0 10px;font-weight:600">Speak and let the phone listen</p>
+  <div class="mic">
     <div class="opts" style="justify-content:flex-start;margin:0"><button class="btn" style="flex:1 1 auto" id="own"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>Say your answer</button><button class="tgl" id="rep"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>Repeat the example</button></div>
-    <div id="repT"></div><div id="micOut" aria-live="polite"></div></div>
-  <div class="ans" id="sa"></div>
-  <div class="nav">${!ex?`<button class="btn sec" id="prev" ${S.i===0?'disabled':''}>Previous</button><button class="btn" id="next">${S.i===n-1?'Finish':'Next'}</button>`:''}</div>`;
+    <div id="repT"></div></div>
+  <div class="ans sa" id="sa"></div>
+  <div class="nav">${!ex?`<button class="btn sec" id="prev" ${S.i===0?'disabled':''}>Previous</button><button class="btn" id="next">${S.i===n-1?'Finish':'Next'}</button>`:''}</div>
+  <div id="micOut" aria-live="polite"></div>`;
   const qbox=document.getElementById('qbox');
   const renderQ=()=>{qbox.innerHTML=`<button class="q" id="qt" aria-expanded="false">${esc(q.q)}<small>Tap the question for English</small></button><div id="en"></div>
     <button class="tgl" id="exa" aria-pressed="false" style="margin-top:12px">Example answer</button><div id="exbox"></div>`;
@@ -296,7 +301,7 @@ function spShow(){
   if(!ex)renderQ();else document.getElementById('showq').onclick=renderQ;
   if(ex){const sa=document.getElementById('sa');
     if(given){sa.innerHTML=`<p class="fb">Your answer has been saved.</p>`}
-    else{sa.innerHTML=`<p style="margin:0;color:var(--mute);font-size:15px">Answer out loud. Did it go well?</p><button class="a" data-k="ok"><span class="l">✓</span><span>Went well</span></button><button class="a" data-k="no"><span class="l">✗</span><span>Did not go well</span></button>`;
+    else{sa.innerHTML=`<button class="a" data-k="ok"><span class="l">✓</span><span>Went well</span></button><button class="a" data-k="no"><span class="l">✗</span><span>Did not go well</span></button>`;
       sa.querySelectorAll('.a').forEach(b=>b.onclick=()=>{S.ans[S.i]=b.dataset.k;if(b.dataset.k==='ok')S.score++;spNext()})}}
   else{document.getElementById('prev').onclick=()=>{S.i--;store.set('sppos',S.i);spShow()};document.getElementById('next').onclick=spNext}
   const micOut=document.getElementById('micOut');

@@ -1,6 +1,6 @@
 // Service worker: keeps the app and all 100 photos on the phone so it also works offline.
 // The page itself is fetched fresh when online, so a new version shows the next time the app opens.
-const CACHE='inburgering-v6';
+const CACHE='inburgering-v7';
 const FILES=['./','index.html','audio/list.json','manifest.webmanifest','icon-192.png','icon-512.png',
   'img/1.jpg',
   'img/2.jpg',
