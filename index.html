@@ -47,7 +47,7 @@ h1{font-size:clamp(30px,7vw,44px);line-height:1.05;margin:8px 0 6px;text-wrap:ba
 .photo img{display:block;width:100%;aspect-ratio:396/296;object-fit:cover;border-radius:8px;background:var(--line)}
 .q{display:block;width:100%;text-align:left;background:none;border:0;color:var(--ink);font:600 22px/1.3 Lexend,sans-serif;padding:0;cursor:pointer}
 .q small{display:block;font:400 14px Lexend,sans-serif;color:var(--mute);margin-top:6px}
-.tgl{margin-top:8px;background:none;border:2px solid var(--bl2);color:var(--bl);border-radius:10px;font:600 15px Lexend,sans-serif;padding:8px 12px;min-height:44px;cursor:pointer}.tgl[aria-pressed=true]{background:var(--bl2)}
+.tgl{margin-top:8px;background:none;border:2px solid var(--bl2);color:var(--bl);border-radius:10px;font:600 15px Lexend,sans-serif;padding:8px 12px;min-height:44px;cursor:pointer}.tgl:disabled{opacity:.45;cursor:default}.tgl[aria-pressed=true]{background:var(--bl2)}
 .en{background:var(--bl2);color:var(--bl);border-radius:12px;padding:10px 14px;margin:10px 0 0;font-size:17px}
 .ans{display:grid;gap:10px;margin:18px 0}
 .a{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:12px 14px;min-height:60px;font:inherit;cursor:pointer}
@@ -195,7 +195,17 @@ const SP=[{"n": 1, "q": "Met wie gaat u in Nederland wonen?", "qe": "Who are you
 const synth=window.speechSynthesis;let nlVoice=null,slow=store.get('slow',false);
 function pickVoice(){try{const v=synth.getVoices();nlVoice=v.find(x=>/^nl[-_]NL/i.test(x.lang))||v.find(x=>/^nl/i.test(x.lang))||null}catch(e){}}
 if(synth){pickVoice();synth.onvoiceschanged=pickVoice}
-function stopTalk(){try{synth&&synth.cancel()}catch(e){}const b=document.getElementById('play');if(b)b.classList.remove('on')}
+let AUD=null;
+function stopTalk(){try{synth&&synth.cancel()}catch(e){}try{if(AUD){AUD.pause();AUD=null}}catch(e){}const b=document.getElementById('play');if(b)b.classList.remove('on')}
+let REPO={};fetch('audio/list.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(l=>{for(const f of l)REPO[f.replace(/\.\w+$/,'')]='audio/'+f}).catch(()=>{});
+async function say(key,text){
+  stopTalk();const b=document.getElementById('play');
+  const url=REPO[key]||null;
+  if(url){const a=new Audio(url);AUD=a;a.playbackRate=slow?0.8:1;if(b)b.classList.add('on');
+    a.onended=a.onerror=()=>{const b=document.getElementById('play');if(b)b.classList.remove('on')};
+    try{await a.play();return 'rec'}catch(e){if(b)b.classList.remove('on')}}
+  return talk(text)?'tts':false;
+}
 function talk(text){
   if(!synth){return false}
   stopTalk();const u=new SpeechSynthesisUtterance(text);u.lang='nl-NL';if(nlVoice)u.voice=nlVoice;u.rate=slow?0.7:0.95;
@@ -236,14 +246,14 @@ function spShow(){
   const renderQ=()=>{qbox.innerHTML=`<button class="q" id="qt" aria-expanded="false">${esc(q.q)}<small>Tik op de vraag voor Engels</small></button><div id="en"></div>
     <button class="tgl" id="exa" aria-pressed="false" style="margin-top:12px">Voorbeeldantwoord</button><div id="exbox"></div>`;
     const qt=document.getElementById('qt');qt.onclick=()=>{const o=qt.getAttribute('aria-expanded')==='true';qt.setAttribute('aria-expanded',!o);document.getElementById('en').innerHTML=o?'':`<div class="en">${esc(q.qe)}</div>`};
-    const xa=document.getElementById('exa');xa.onclick=()=>{const on=xa.getAttribute('aria-pressed')!=='true';xa.setAttribute('aria-pressed',on);document.getElementById('exbox').innerHTML=on?`<div class="ex-a">${esc(q.v)}</div>`:'';if(on)talk(q.v)}};
+    const xa=document.getElementById('exa');xa.onclick=()=>{const on=xa.getAttribute('aria-pressed')!=='true';xa.setAttribute('aria-pressed',on);document.getElementById('exbox').innerHTML=on?`<div class="ex-a">${esc(q.v)}</div>`:'';if(on)say('a'+q.n,q.v)}};
   if(!ex)renderQ();else document.getElementById('showq').onclick=renderQ;
   if(ex){const sa=document.getElementById('sa');
     if(given){sa.innerHTML=`<p class="fb">Je antwoord is opgeslagen.</p>`}
     else{sa.innerHTML=`<p style="margin:0;color:var(--mute);font-size:15px">Antwoord hardop. Ging het goed?</p><button class="a" data-k="ok"><span class="l">✓</span><span>Goed gelukt</span></button><button class="a" data-k="no"><span class="l">✗</span><span>Niet gelukt</span></button>`;
       sa.querySelectorAll('.a').forEach(b=>b.onclick=()=>{S.ans[S.i]=b.dataset.k;if(b.dataset.k==='ok')S.score++;spNext()})}}
   else{document.getElementById('prev').onclick=()=>{S.i--;store.set('sppos',S.i);spShow()};document.getElementById('next').onclick=spNext}
-  const play=()=>{if(!talk(q.q))return;pickVoice();if(!nlVoice&&synth.getVoices().length)document.getElementById('nov').hidden=false};
+  const play=async()=>{const r=await say('q'+q.n,q.q);if(r!=='tts')return;pickVoice();const nv=document.getElementById('nov');if(nv&&!nlVoice&&synth.getVoices().length)nv.hidden=false};
   document.getElementById('play').onclick=play;document.getElementById('again').onclick=play;
   const sl=document.getElementById('slow');sl.onclick=()=>{slow=!slow;store.set('slow',slow);sl.setAttribute('aria-pressed',slow);play()};
   window.scrollTo(0,0);play();
