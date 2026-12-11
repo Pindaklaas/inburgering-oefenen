@@ -1,6 +1,6 @@
 // Service worker: keeps the app and all 100 photos on the phone so it also works offline.
 // The page itself is fetched fresh when online, so a new version shows the next time the app opens.
-const CACHE='inburgering-v3';
+const CACHE='inburgering-v4';
 const FILES=['./','index.html','audio/list.json','manifest.webmanifest','icon-192.png','icon-512.png',
   'img/1.jpg',
   'img/2.jpg',
@@ -104,14 +104,14 @@ const FILES=['./','index.html','audio/list.json','manifest.webmanifest','icon-19
   'img/100.jpg'];
 // Also keeps the recorded voice files listed in audio/list.json, so they play offline too.
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(async c=>{
-  await c.addAll(FILES);
-  try{const l=await (await fetch('audio/list.json',{cache:'no-store'})).json();await c.addAll(l.map(f=>'audio/'+f))}catch(err){}
+  await c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})));
+  try{const l=await (await fetch('audio/list.json',{cache:'no-store'})).json();await c.addAll(l.map(f=>new Request('audio/'+f,{cache:'reload'})))}catch(err){}
 }))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
   if(r.mode==='navigate'){
-    e.respondWith(fetch(r,{cache:'no-store'}).then(res=>{const c=res.clone();caches.open(CACHE).then(x=>x.put('./',c));return res}).catch(()=>caches.match('./')));
+    e.respondWith(fetch(r.url,{cache:'no-store',credentials:'same-origin'}).then(res=>{if(res.ok){const c=res.clone();caches.open(CACHE).then(x=>x.put('./',c))}return res}).catch(()=>caches.match('./')));
     return;
   }
   if(r.url.endsWith('audio/list.json')){e.respondWith(fetch(r,{cache:'no-store'}).then(res=>{const c=res.clone();caches.open(CACHE).then(x=>x.put(r,c));return res}).catch(()=>caches.match(r)));return}
