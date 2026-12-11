@@ -105,8 +105,8 @@ let S=null;
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function home(){
   S=null;homeBtn.hidden=true;stopTalk();
-  app.innerHTML=`<h1>Inburgeringsexamen oefenen</h1>
-  <p class="lead">Kies een onderdeel. Choose a part of the exam.</p>
+  app.innerHTML=`<h1>Practise for the integration exam</h1>
+  <p class="lead">Choose a part of the exam.</p>
   <button class="mode" id="c1"><span class="tag">100</span><strong>KNS</strong><span>Kennis van de Nederlandse Samenleving: photo questions about the Netherlands.</span></button>
   <button class="mode ex" id="c2"><span class="tag">78</span><strong>Speaking</strong><span>Spreekvaardigheid: listen to a question and answer it out loud.</span></button>
   <button class="mode soon" id="c3"><span class="tag">soon</span><strong>Reading</strong><span>Leesvaardigheid: coming soon, the questions still have to be added.</span></button>`;
@@ -118,12 +118,12 @@ function back(){return `<button class="back" id="bk">‹ Main menu</button>`}
 function kns(){
   S=null;homeBtn.hidden=false;
   const pos=store.get('pos',0),hist=store.get('hist',[]);
-  app.innerHTML=`${back()}<h1>KNS: de 100 examenvragen</h1>
-  <p class="lead">Kijk naar de foto en lees de vraag. Begrijp je de vraag niet? Tik erop voor de Engelse vertaling.</p>
+  app.innerHTML=`${back()}<h1>KNS: the 100 exam questions</h1>
+  <p class="lead">Look at the photo and read the question. Don't understand it? Tap the question for the English translation.</p>
   <button class="mode" id="m1"><span class="tag">100</span><strong>Practice</strong><span>All 100 questions in order, with the right answer shown straight away.${pos>0?` You were at question ${pos+1}.`:''}</span></button>
   <button class="mode ex" id="m2"><span class="tag">30</span><strong>Exam</strong><span>30 random questions. Your score is kept.</span></button>
   ${hist.length?`<div class="hist">Recent exams:<ol>${hist.slice(0,5).map(h=>`<li>${h.s} / 30 correct · ${esc(h.d)}</li>`).join('')}</ol></div>`:''}
-  <p class="src">Foto's en vragen: fotoboek "Naar Nederland" (herziene editie 2014). Antwoorden volgens dat boek.</p>`;
+  <p class="src">Photos and questions: photo book "Naar Nederland" (revised edition 2014). Answers as given in that book.</p>`;
   document.getElementById('m1').onclick=()=>start('oefen');
   document.getElementById('m2').onclick=()=>start('examen');
   document.getElementById('bk').onclick=home;
@@ -136,15 +136,15 @@ function start(mode){
 function show(){
   const q=Q[S.order[S.i]],n=S.order.length,given=S.ans[S.i];
   const ex=S.mode==='examen';
-  app.innerHTML=`<div class="meta"><span>${ex?'Exam':'Practice'} · vraag ${S.i+1} van ${n}</span>${ex?`<span class="sc">Score: ${S.score} goed</span>`:`<span>Vraag nr. ${q.n}</span>`}</div>
+  app.innerHTML=`<div class="meta"><span>${ex?'Exam':'Practice'} · question ${S.i+1} of ${n}</span>${ex?`<span class="sc">Score: ${S.score} goed</span>`:`<span>Question no. ${q.n}</span>`}</div>
   <div class="bar"><i style="width:${(S.i+(given?1:0))/n*100}%"></i></div>
-  <div class="photo"><img src="${src(q.n)}" alt="Foto bij vraag ${q.n}"></div>
-  <button class="q" id="qt" aria-expanded="false">${esc(q.q)}<small>Tik op de vraag voor Engels</small></button>
+  <div class="photo"><img src="${src(q.n)}" alt="Photo for question ${q.n}"></div>
+  <button class="q" id="qt" aria-expanded="false">${esc(q.q)}<small>Tap the question for English</small></button>
   <div id="en"></div>
   <div class="ans">${['a','b'].map(k=>`<button class="a" data-k="${k}"><span class="l">${k.toUpperCase()}</span><span>${esc(q[k])}<em class="ae" hidden>${esc(q[k+'e'])}</em></span></button>`).join('')}</div>
   <p class="fb" id="fb" aria-live="polite"></p>
-  <div class="nav">${!ex?`<button class="btn sec" id="prev" ${S.i===0?'disabled':''}>Vorige</button>`:''}<button class="btn" id="next" ${!given&&ex?'disabled':''}>${S.i===n-1?(ex?'Bekijk score':'Klaar'):'Volgende'}</button></div>
-  ${!ex?`<div class="jump"><label for="jn">Ga naar vraag</label><input id="jn" type="number" min="1" max="100" inputmode="numeric"><button class="btn sec" id="jb">Ga</button></div>`:''}`;
+  <div class="nav">${!ex?`<button class="btn sec" id="prev" ${S.i===0?'disabled':''}>Previous</button>`:''}<button class="btn" id="next" ${!given&&ex?'disabled':''}>${S.i===n-1?(ex?'See score':'Finish'):'Next'}</button></div>
+  ${!ex?`<div class="jump"><label for="jn">Go to question</label><input id="jn" type="number" min="1" max="100" inputmode="numeric"><button class="btn sec" id="jb">Go</button></div>`:''}`;
   const qt=document.getElementById('qt');
   qt.onclick=()=>{const open=qt.getAttribute('aria-expanded')==='true';qt.setAttribute('aria-expanded',!open);
     document.getElementById('en').innerHTML=open?'':`<div class="en">${esc(q.qe)}</div><button class="tgl" id="tgl" aria-pressed="false">Show answers in English</button>`;
@@ -162,7 +162,7 @@ function answer(k){
   if(S.ans[S.i])return;
   S.ans[S.i]=k;const q=Q[S.order[S.i]];
   if(k===q.c.toLowerCase())S.score++;
-  if(S.mode==='examen'){const sc=app.querySelector('.sc');if(sc)sc.textContent=`Score: ${S.score} goed`;document.getElementById('next').disabled=false}
+  if(S.mode==='examen'){const sc=app.querySelector('.sc');if(sc)sc.textContent=`Score: ${S.score} correct`;document.getElementById('next').disabled=false}
   app.querySelector('.bar i').style.width=(S.i+1)/S.order.length*100+'%';
   mark(k);
 }
@@ -170,7 +170,7 @@ function mark(k){
   const q=Q[S.order[S.i]],c=q.c.toLowerCase();
   app.querySelectorAll('.a').forEach(b=>{b.disabled=true;if(b.dataset.k===c)b.classList.add('ok');else if(b.dataset.k===k)b.classList.add('no')});
   const fb=document.getElementById('fb');
-  if(k===c){fb.className='fb ok';fb.textContent='Goed!'}else{fb.className='fb no';fb.textContent='Helaas, het goede antwoord is '+c.toUpperCase()+': '+q[c]}
+  if(k===c){fb.className='fb ok';fb.textContent='Correct!'}else{fb.className='fb no';fb.textContent='Not quite. The right answer is '+c.toUpperCase()+': '+q[c]}
 }
 function save(){if(S&&S.mode==='oefen')store.set('pos',S.i)}
 function next(){
@@ -180,7 +180,7 @@ function next(){
 }
 function done(){
   const g=Object.keys(S.ans).filter(i=>S.ans[i]===Q[S.order[i]].c.toLowerCase()).length,t=Object.keys(S.ans).length;
-  app.innerHTML=`<div class="res"><h1>Alle vragen gehad!</h1><p class="lead">Deze ronde had je ${g} van de ${t} beantwoorde vragen goed.</p></div>
+  app.innerHTML=`<div class="res"><h1>You did all the questions!</h1><p class="lead">Deze ronde had je ${g} van de ${t} beantwoorde vragen goed.</p></div>
   <div class="nav"><button class="btn" id="r1">Practice again</button></div><div class="nav" style="margin-top:10px"><button class="btn sec" style="flex:1" id="r2">Take an exam</button></div>`;
   document.getElementById('r1').onclick=()=>start('oefen');document.getElementById('r2').onclick=()=>start('examen');
 }
@@ -188,9 +188,9 @@ function result(){
   const n=S.order.length,s=S.score,d=new Date();
   const hist=store.get('hist',[]);hist.unshift({s,d:d.toLocaleDateString('nl-NL',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})});store.set('hist',hist.slice(0,20));
   const wrong=S.order.map((qi,i)=>({q:Q[qi],k:S.ans[i]})).filter(x=>x.k!==x.q.c.toLowerCase());
-  const msg=s===n?'Perfect, alles goed!':s>=n*.8?'Heel goed gedaan!':s>=n*.6?'Goed bezig, oefen nog even door.':'Blijf oefenen, je kunt het!';
-  app.innerHTML=`<div class="res"><p class="lead" style="margin:0">Your exam score</p><div class="big">${s}<small> / ${n}</small></div><h1 style="font-size:28px">${msg}</h1><p class="lead">${Math.round(s/n*100)}% goed</p></div>
-  ${wrong.length?`<h2 style="font-size:20px;margin:8px 0">Deze had je fout (${wrong.length})</h2><ul class="wrong">${wrong.map(x=>{const c=x.q.c.toLowerCase();return `<li><img src="${src(x.q.n)}" alt=""><div><b>${x.q.n}. ${esc(x.q.q)}</b><span class="x">Jouw antwoord: ${esc(x.q[x.k])}</span><br><span class="g">Goed: ${esc(x.q[c])}</span></div></li>`}).join('')}</ul>`:''}
+  const msg=s===n?'Perfect, all correct!':s>=n*.8?'Very well done!':s>=n*.6?'Good work, keep practising a little more.':'Keep practising, you can do it!';
+  app.innerHTML=`<div class="res"><p class="lead" style="margin:0">Your exam score</p><div class="big">${s}<small> / ${n}</small></div><h1 style="font-size:28px">${msg}</h1><p class="lead">${Math.round(s/n*100)}% correct</p></div>
+  ${wrong.length?`<h2 style="font-size:20px;margin:8px 0">You got these wrong (${wrong.length})</h2><ul class="wrong">${wrong.map(x=>{const c=x.q.c.toLowerCase();return `<li><img src="${src(x.q.n)}" alt=""><div><b>${x.q.n}. ${esc(x.q.q)}</b><span class="x">Your answer: ${esc(x.q[x.k])}</span><br><span class="g">Correct: ${esc(x.q[c])}</span></div></li>`}).join('')}</ul>`:''}
   <div class="nav"><button class="btn" id="r1">New exam</button></div><div class="nav" style="margin-top:10px"><button class="btn sec" style="flex:1" id="r2">Back to KNS menu</button></div>`;
   document.getElementById('r1').onclick=()=>start('examen');document.getElementById('r2').onclick=kns;
   window.scrollTo(0,0);
@@ -226,13 +226,13 @@ function lev(a,b){const m=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;
 const near=(w,h)=>h.some(x=>x===w||(w.length>=4&&lev(w,x)<=1));
 const STOP=new Set('u ik je jij uw mijn de het een en in op met van wat hoe waar wie wanneer waarom welk welke is bent zijn heeft hebt heb gaat ga wilt wil doet doe vindt vind voor naar te er nu dan of als dat die dit bij aan om tot'.split(' '));
 function listen(btn,out,onText){
-  if(!SRec){out.innerHTML='<p class="warn">Spraakherkenning werkt niet in deze browser. Gebruik Chrome op Android of Safari op iPhone.</p>';return}
+  if(!SRec){out.innerHTML='<p class="warn">Speech recognition does not work in this browser. Use Chrome on Android or Safari on iPhone.</p>';return}
   if(LIS){try{LIS.stop()}catch(e){}return}
   stopTalk();const r=new SRec();r.lang='nl-NL';r.interimResults=true;r.maxAlternatives=3;r.continuous=false;LIS=r;
-  const label=btn.textContent;btn.textContent='Luisteren… tik om te stoppen';btn.classList.add('rec');out.innerHTML='<p class="heard">Spreek nu…</p>';
+  const label=btn.textContent;btn.textContent='Listening… tap to stop';btn.classList.add('rec');out.innerHTML='<p class="heard">Speak now…</p>';
   let alts=[],fin=false;
-  r.onresult=e=>{const res=e.results[e.results.length-1];alts=[...res].map(a=>a.transcript);out.innerHTML=`<p class="heard">De telefoon hoort: <b>${esc(alts[0])}</b></p>`;if(res.isFinal)fin=true};
-  r.onerror=e=>{out.innerHTML=`<p class="warn">${e.error==='not-allowed'||e.error==='service-not-allowed'?'De microfoon mag niet gebruikt worden. Geef de app toestemming voor de microfoon en probeer opnieuw.':e.error==='no-speech'?'Ik hoorde niets. Tik op de knop en spreek duidelijk.':'Dat lukte niet ('+esc(e.error)+'). Probeer het nog eens.'}</p>`};
+  r.onresult=e=>{const res=e.results[e.results.length-1];alts=[...res].map(a=>a.transcript);out.innerHTML=`<p class="heard">The phone hears: <b>${esc(alts[0])}</b></p>`;if(res.isFinal)fin=true};
+  r.onerror=e=>{out.innerHTML=`<p class="warn">${e.error==='not-allowed'||e.error==='service-not-allowed'?'The app may not use the microphone. Allow microphone access for this app and try again.':e.error==='no-speech'?'I heard nothing. Tap the button and speak clearly.':'That did not work ('+esc(e.error)+'). Please try again.'}</p>`};
   r.onend=()=>{LIS=null;btn.textContent=label;btn.classList.remove('rec');if(alts.length)onText(alts)};
   try{r.start()}catch(e){LIS=null;btn.textContent=label;btn.classList.remove('rec')}
 }
@@ -242,24 +242,24 @@ function checkRepeat(target,alts,out){
   const pct=Math.round(best.sc*100),cls=pct>=85?'ok':pct>=60?'mid':'no';
   const words=target.split(/\s+/);let k=0;
   const marked=words.map(w=>{const n=norm(w);if(!n.length)return esc(w);const ok=n.every(()=>best.hit[k++]);return `<span class="${ok?'w-ok':'w-no'}">${esc(w)}</span>`}).join(' ');
-  out.innerHTML=`<div class="chk ${cls}"><b>${pct>=85?'Goed gezegd!':pct>=60?'Bijna goed!':'Nog een keer proberen'}</b> <span>${pct}% van de woorden herkend</span>
-  <p class="heard">De telefoon hoorde: <i>${esc(best.a)}</i></p><p style="margin:6px 0 0">${marked}</p>${pct<85?'<p style="font-size:14px;margin:6px 0 0">De rode woorden heeft de telefoon niet goed gehoord.</p>':''}</div>`;
+  out.innerHTML=`<div class="chk ${cls}"><b>${pct>=85?'Well said!':pct>=60?'Almost right!':'Try again'}</b> <span>${pct}% of the words recognised</span>
+  <p class="heard">The phone heard: <i>${esc(best.a)}</i></p><p style="margin:6px 0 0">${marked}</p>${pct<85?'<p style="font-size:14px;margin:6px 0 0">The phone did not hear the red words clearly.</p>':''}</div>`;
   return pct>=85;
 }
 function checkOwn(q,alts,out){
   const h=norm(alts[0]);const key=[...new Set([...norm(q.q),...norm(q.v)].filter(w=>!STOP.has(w)&&w.length>=3))];
   const need=Math.min(4,norm(q.v).length),full=h.length>=need,topic=key.some(w=>h.some(x=>x.slice(0,4)===w.slice(0,4)||lev(w,x)<=1)),ik=h.some(w=>['ik','mijn','het','wij','we','er'].includes(w));
   const good=full&&(topic||ik);
-  out.innerHTML=`<div class="chk ${good?'ok':'mid'}"><b>${good?'Goed, dit is een heel antwoord!':'Probeer een hele zin te zeggen'}</b>
-  <p class="heard">De telefoon hoorde: <i>${esc(alts[0])}</i></p>
-  <ul class="crit"><li class="${full?'y':'n'}">Hele zin (${need} woorden of meer)</li><li class="${topic?'y':'n'}">Woorden die bij de vraag passen</li></ul>
-  <p style="font-size:14px;margin:6px 0 0">Klopt wat de telefoon hoorde met wat je bedoelde? Dan was je uitspraak duidelijk.</p></div>`;
+  out.innerHTML=`<div class="chk ${good?'ok':'mid'}"><b>${good?'Good, that is a full answer!':'Try to say a full sentence'}</b>
+  <p class="heard">The phone heard: <i>${esc(alts[0])}</i></p>
+  <ul class="crit"><li class="${full?'y':'n'}">Full sentence (${need} words or more)</li><li class="${topic?'y':'n'}">Uses words that fit the question</li></ul>
+  <p style="font-size:14px;margin:6px 0 0">Does what the phone heard match what you meant? Then your pronunciation was clear.</p></div>`;
   return good;
 }
 function spMenu(){
   S=null;homeBtn.hidden=false;stopTalk();
   const pos=store.get('sppos',0),hist=store.get('sphist',[]);
-  app.innerHTML=`${back()}<h1>Speaking: 78 vragen</h1>
+  app.innerHTML=`${back()}<h1>Speaking: 78 questions</h1>
   <p class="lead">You hear a question in Dutch. Answer it out loud in a short sentence. Tap the question for English.</p>
   <button class="mode" id="m1"><span class="tag">78</span><strong>Practice</strong><span>All 78 questions in order, with the text and an example answer.${pos>0?` You were at question ${pos+1}.`:''}</span></button>
   <button class="mode ex" id="m2"><span class="tag">30</span><strong>Exam</strong><span>30 random questions you only hear, like the real exam. After each answer you mark if it went well, and your score is kept.</span></button>
@@ -276,31 +276,31 @@ function spStart(mode){
 }
 function spShow(){
   const q=SP[S.order[S.i]],n=S.order.length,ex=S.mode==='examen',given=S.ans[S.i];
-  app.innerHTML=`<div class="meta"><span>Speaking ${ex?'exam':'practice'} · vraag ${S.i+1} van ${n}</span>${ex?`<span class="sc">Score: ${S.score} goed</span>`:`<span>Vraag nr. ${q.n}</span>`}</div>
+  app.innerHTML=`<div class="meta"><span>Speaking ${ex?'exam':'practice'} · question ${S.i+1} of ${n}</span>${ex?`<span class="sc">Score: ${S.score} goed</span>`:`<span>Question no. ${q.n}</span>`}</div>
   <div class="bar"><i style="width:${(S.i+(ex&&given?1:0))/n*100}%"></i></div>
-  <div class="spk"><button class="play" id="play" aria-label="Lees de vraag voor">${ICON}</button>
-  <div class="opts"><button class="tgl" id="again">Opnieuw luisteren</button><button class="tgl" id="slow" aria-pressed="${slow}">Langzaam</button></div>
-  ${synth?'':'<p class="warn">Voorlezen werkt niet in deze browser. Lees de vraag zelf.</p>'}<p class="warn" id="nov" hidden>Er is geen Nederlandse stem op dit apparaat gevonden, dus de uitspraak kan anders klinken.</p></div>
-  <div id="qbox">${ex?`<button class="tgl" id="showq">Toon de vraag (show text)</button>`:''}</div>
-  <div class="spk mic" style="text-align:left"><p style="margin:0 0 10px;font-weight:600">Spreek in en laat de telefoon luisteren</p>
-    <div class="opts" style="justify-content:flex-start;margin:0"><button class="btn" style="flex:1 1 auto" id="own">Zeg je antwoord</button><button class="tgl" id="rep">Zeg het voorbeeld na</button></div>
+  <div class="spk"><button class="play" id="play" aria-label="Read the question aloud">${ICON}</button>
+  <div class="opts"><button class="tgl" id="again">Listen again</button><button class="tgl" id="slow" aria-pressed="${slow}">Slower</button></div>
+  ${synth?'':'<p class="warn">Reading aloud does not work in this browser. Please read the question yourself.</p>'}<p class="warn" id="nov" hidden>No Dutch voice was found on this device, so the pronunciation may sound different.</p></div>
+  <div id="qbox">${ex?`<button class="tgl" id="showq">Show the question text</button>`:''}</div>
+  <div class="spk mic" style="text-align:left"><p style="margin:0 0 10px;font-weight:600">Speak and let the phone listen</p>
+    <div class="opts" style="justify-content:flex-start;margin:0"><button class="btn" style="flex:1 1 auto" id="own">Say your answer</button><button class="tgl" id="rep">Repeat the example</button></div>
     <div id="repT"></div><div id="micOut" aria-live="polite"></div></div>
   <div class="ans" id="sa"></div>
-  <div class="nav">${!ex?`<button class="btn sec" id="prev" ${S.i===0?'disabled':''}>Vorige</button><button class="btn" id="next">${S.i===n-1?'Klaar':'Volgende'}</button>`:''}</div>`;
+  <div class="nav">${!ex?`<button class="btn sec" id="prev" ${S.i===0?'disabled':''}>Previous</button><button class="btn" id="next">${S.i===n-1?'Finish':'Next'}</button>`:''}</div>`;
   const qbox=document.getElementById('qbox');
-  const renderQ=()=>{qbox.innerHTML=`<button class="q" id="qt" aria-expanded="false">${esc(q.q)}<small>Tik op de vraag voor Engels</small></button><div id="en"></div>
-    <button class="tgl" id="exa" aria-pressed="false" style="margin-top:12px">Voorbeeldantwoord</button><div id="exbox"></div>`;
+  const renderQ=()=>{qbox.innerHTML=`<button class="q" id="qt" aria-expanded="false">${esc(q.q)}<small>Tap the question for English</small></button><div id="en"></div>
+    <button class="tgl" id="exa" aria-pressed="false" style="margin-top:12px">Example answer</button><div id="exbox"></div>`;
     const qt=document.getElementById('qt');qt.onclick=()=>{const o=qt.getAttribute('aria-expanded')==='true';qt.setAttribute('aria-expanded',!o);document.getElementById('en').innerHTML=o?'':`<div class="en">${esc(q.qe)}</div>`};
     const xa=document.getElementById('exa');xa.onclick=()=>{const on=xa.getAttribute('aria-pressed')!=='true';xa.setAttribute('aria-pressed',on);document.getElementById('exbox').innerHTML=on?`<div class="ex-a">${esc(q.v)}</div>`:'';if(on)say('a'+q.n,q.v)}};
   if(!ex)renderQ();else document.getElementById('showq').onclick=renderQ;
   if(ex){const sa=document.getElementById('sa');
-    if(given){sa.innerHTML=`<p class="fb">Je antwoord is opgeslagen.</p>`}
-    else{sa.innerHTML=`<p style="margin:0;color:var(--mute);font-size:15px">Antwoord hardop. Ging het goed?</p><button class="a" data-k="ok"><span class="l">✓</span><span>Goed gelukt</span></button><button class="a" data-k="no"><span class="l">✗</span><span>Niet gelukt</span></button>`;
+    if(given){sa.innerHTML=`<p class="fb">Your answer has been saved.</p>`}
+    else{sa.innerHTML=`<p style="margin:0;color:var(--mute);font-size:15px">Answer out loud. Did it go well?</p><button class="a" data-k="ok"><span class="l">✓</span><span>Went well</span></button><button class="a" data-k="no"><span class="l">✗</span><span>Did not go well</span></button>`;
       sa.querySelectorAll('.a').forEach(b=>b.onclick=()=>{S.ans[S.i]=b.dataset.k;if(b.dataset.k==='ok')S.score++;spNext()})}}
   else{document.getElementById('prev').onclick=()=>{S.i--;store.set('sppos',S.i);spShow()};document.getElementById('next').onclick=spNext}
   const micOut=document.getElementById('micOut');
   document.getElementById('own').onclick=e=>listen(e.currentTarget,micOut,alts=>{const ok=checkOwn(q,alts,micOut);if(ex)hint(ok)});
-  document.getElementById('rep').onclick=e=>{document.getElementById('repT').innerHTML=`<p style="margin:10px 0 0">Zeg na: <b>${esc(q.v)}</b></p>`;listen(e.currentTarget,micOut,alts=>{const ok=checkRepeat(q.v,alts,micOut);if(ex)hint(ok)})};
+  document.getElementById('rep').onclick=e=>{document.getElementById('repT').innerHTML=`<p style="margin:10px 0 0">Say: <b>${esc(q.v)}</b></p>`;listen(e.currentTarget,micOut,alts=>{const ok=checkRepeat(q.v,alts,micOut);if(ex)hint(ok)})};
   const hint=ok=>{const b=app.querySelector(`.a[data-k=${ok?'ok':'no'}]`);if(b)b.style.borderColor=ok?'var(--ok)':'var(--no)'};
   const play=async()=>{const r=await say('q'+q.n,q.q);if(r!=='tts')return;pickVoice();const nv=document.getElementById('nov');if(nv&&!nlVoice&&synth.getVoices().length)nv.hidden=false};
   document.getElementById('play').onclick=play;document.getElementById('again').onclick=play;
@@ -310,13 +310,13 @@ function spShow(){
 function spNext(){
   stopTalk();
   if(S.i<S.order.length-1){S.i++;if(S.mode==='oefen')store.set('sppos',S.i);spShow();return}
-  if(S.mode==='oefen'){store.set('sppos',0);app.innerHTML=`<div class="res"><h1>Alle 78 vragen gehad!</h1><p class="lead">Goed gedaan. Probeer nu het examen.</p></div><div class="nav"><button class="btn" id="r1">Speaking exam</button></div><div class="nav" style="margin-top:10px"><button class="btn sec" style="flex:1" id="r2">Practice again</button></div>`;
+  if(S.mode==='oefen'){store.set('sppos',0);app.innerHTML=`<div class="res"><h1>You did all 78 questions!</h1><p class="lead">Well done. Now try the exam.</p></div><div class="nav"><button class="btn" id="r1">Speaking exam</button></div><div class="nav" style="margin-top:10px"><button class="btn sec" style="flex:1" id="r2">Practice again</button></div>`;
     document.getElementById('r1').onclick=()=>spStart('examen');document.getElementById('r2').onclick=()=>spStart('oefen');return}
   const n=S.order.length,s=S.score,d=new Date();
   const hist=store.get('sphist',[]);hist.unshift({s,d:d.toLocaleDateString('nl-NL',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})});store.set('sphist',hist.slice(0,20));
   const wrong=S.order.map((qi,i)=>({q:SP[qi],k:S.ans[i]})).filter(x=>x.k!=='ok');
   app.innerHTML=`<div class="res"><p class="lead" style="margin:0">Your speaking score</p><div class="big">${s}<small> / ${n}</small></div><p class="lead">${Math.round(s/n*100)}% went well</p></div>
-  ${wrong.length?`<h2 style="font-size:20px;margin:8px 0">Oefen deze nog eens (${wrong.length})</h2><ul class="wrong">${wrong.map(x=>`<li><div><b>${x.q.n}. ${esc(x.q.q)}</b><span style="color:var(--mute)">${esc(x.q.qe)}</span><br><span class="g">Voorbeeld: ${esc(x.q.v)}</span></div></li>`).join('')}</ul>`:''}
+  ${wrong.length?`<h2 style="font-size:20px;margin:8px 0">Practise these again (${wrong.length})</h2><ul class="wrong">${wrong.map(x=>`<li><div><b>${x.q.n}. ${esc(x.q.q)}</b><span style="color:var(--mute)">${esc(x.q.qe)}</span><br><span class="g">Example: ${esc(x.q.v)}</span></div></li>`).join('')}</ul>`:''}
   <div class="nav"><button class="btn" id="r1">New exam</button></div><div class="nav" style="margin-top:10px"><button class="btn sec" style="flex:1" id="r2">Back to Speaking menu</button></div>`;
   document.getElementById('r1').onclick=()=>spStart('examen');document.getElementById('r2').onclick=spMenu;window.scrollTo(0,0);
 }
